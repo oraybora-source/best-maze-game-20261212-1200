@@ -16,7 +16,7 @@ canvas{background:#16222d;border:3px solid #c9a44c;border-radius:14px}
 <div class="row"><span>Lantern oil</span><b id="oil">100%</b></div><div class="row"><span>Keys</span><b id="keys">0 / 2</b></div>
 <div class="row"><span>Coins</span><b id="coins">0</b></div><div class="row"><span>Explored</span><b id="exp">0%</b></div><div class="row"><span>Next key</span><b id="nextkey">—</b></div><div class="row"><span>Oil left</span><b id="oilsteps">—</b></div>
 <h2 style="margin-top:14px">LEGEND</h2><div class="row"><span>● You</span><b>gold</b></div>
-<div class="row"><span>✦ Sun Gate</span><b>exit</b></div><div class="row"><span>K Key</span><b>opens gate</b></div>
+<div class="row"><span>✦ Sun Gate</span><b>exit</b></div><div class="row"><span>⚿ Key (red)</span><b>opens gate</b></div>
 <div class="row"><span>◉ Coin</span><b>+score</b></div><div class="row"><span>▓ Wall</span><b>hedge</b></div></div>
 <canvas id="cv" width="720" height="560"></canvas>
 <div class="panel"><h2>MAP FILLS AS YOU GO</h2><canvas id="mini" width="218" height="180"></canvas>
@@ -53,7 +53,11 @@ function draw(){reveal();const cw=720/W,ch=560/H;x.clearRect(0,0,720,560);
   x.fillRect(i*cw+1,j*ch+1,cw-2,ch-2);
   if(maze[j][i]&&lit){x.fillStyle='#3f7a4c';x.beginPath();x.arc(i*cw+cw/2,j*ch+ch/2,5,0,7);x.fill()}}
  for(const[k,v]of items){const[i,j]=k.split(',').map(Number);if(!seen.has(k))continue;
-  x.font='17px serif';x.fillStyle=v==='key'?'#b3001b':'#8a6d00';x.font='bold 18px serif';x.fillText(v==='key'?'K':'●',i*cw+4,j*ch+18)}
+  x.font='17px serif';if(v==='key'){const kx=i*cw+cw/2,ky=j*ch+ch/2;x.strokeStyle='#b3001b';x.lineWidth=3;
+  x.beginPath();x.arc(kx-4,ky-4,5,0,7);x.stroke();
+  x.beginPath();x.moveTo(kx,ky);x.lineTo(kx+8,ky+8);x.moveTo(kx+5,ky+5);x.lineTo(kx+9,ky+2);
+  x.moveTo(kx+8,ky+8);x.lineTo(kx+11,ky+5);x.stroke();x.lineWidth=1}
+ else{x.fillStyle='#8a6d00';x.font='bold 18px serif';x.fillText('●',i*cw+4,j*ch+18)}}
  x.font='20px serif';x.fillText('✦',exit[0]*cw+2,exit[1]*ch+19);
  const g=x.createRadialGradient(px*cw+cw/2,py*ch+ch/2,4,px*cw+cw/2,py*ch+ch/2,90);
  g.addColorStop(0,'rgba(255,217,77,.55)');g.addColorStop(1,'rgba(255,217,77,0)');

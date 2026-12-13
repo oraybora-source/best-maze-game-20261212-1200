@@ -17,7 +17,10 @@ canvas{background:#16222d;border:3px solid #c9a44c;border-radius:14px}
 <div class="row"><span>Coins</span><b id="coins">0</b></div><div class="row"><span>Explored</span><b id="exp">0%</b></div><div class="row"><span>Next key</span><b id="nextkey">—</b></div><div class="row"><span>Oil left</span><b id="oilsteps">—</b></div>
 <h2 style="margin-top:14px">LEGEND</h2><div class="row"><span>● You</span><b>gold</b></div>
 <div class="row"><span>✦ Sun Gate</span><b>exit</b></div><div class="row"><span>⚿ Key (red)</span><b>opens gate</b></div>
-<div class="row"><span>◉ Coin</span><b>+score</b></div><div class="row"><span>▓ Wall</span><b>hedge</b></div></div>
+<div class="row"><span>◉ Coin</span><b>+score</b></div><div class="row"><span>▓ Wall</span><b>hedge</b></div>
+<div class="row"><span>💧 Oil</span><b>+40 steps</b></div>
+<div class="row"><span>◎ Portal</span><b>teleport</b></div>
+<div class="row"><span>▲ Trap</span><b>+15 steps</b></div></div>
 <canvas id="cv" width="720" height="560"></canvas>
 <div class="panel"><h2>MAP FILLS AS YOU GO</h2><canvas id="mini" width="218" height="180"></canvas>
 <h2 style="margin-top:12px">FORECAST</h2><div class="row"><span>Shortest path</span><b id="short">—</b></div>
@@ -27,18 +30,21 @@ canvas{background:#16222d;border:3px solid #c9a44c;border-radius:14px}
 <script>
 const W=31,H=23,cv=document.getElementById('cv'),x=cv.getContext('2d'),mn=document.getElementById('mini'),mx=mn.getContext('2d');
 let seed=7;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
-let maze,px,py,steps,coins,keys,seen,t0,items,exit;
+let maze,px,py,steps,coins,keys,seen,t0,items,exit,oilBonus=0;
 function gen(){seed=7;maze=Array.from({length:H},()=>Array(W).fill(1));
  const stack=[[1,1]];maze[1][1]=0;
  while(stack.length){const[cx,cy]=stack[stack.length-1];const ds=[[2,0],[-2,0],[0,2],[0,-2]].filter(([dx,dy])=>cx+dx>0&&cy+dy>0&&cx+dx<W-1&&cy+dy<H-1&&maze[cy+dy][cx+dx]);
   if(!ds.length){stack.pop();continue}const[dx,dy]=ds[Math.floor(rnd()*ds.length)];maze[cy+dy/2][cx+dx/2]=0;maze[cy+dy][cx+dx]=0;stack.push([cx+dx,cy+dy])}
  // braid: knock extra walls for loops
  for(let i=0;i<26;i++){const bx=1+Math.floor(rnd()*(W-2)),by=1+Math.floor(rnd()*(H-2));if(maze[by][bx])maze[by][bx]=0}
- px=1;py=1;steps=0;coins=0;keys=0;t0=Date.now();exit=[W-2,H-2];
+ px=1;py=1;steps=0;coins=0;keys=0;oilBonus=0;t0=Date.now();exit=[W-2,H-2];
  seen=new Set();items=new Map();
  const free=[];for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++)if(!maze[j][i]&&(i+j>14))free.push([i,j]);
  free.sort(()=>rnd()-.5);items.set(free[0].join(),'key');items.set(free[1].join(),'key');
- for(let i=2;i<14;i++)items.set(free[i].join(),'coin');
+ for(let i=2;i<10;i++)items.set(free[i].join(),'coin');
+ items.set(free[10].join(),'oil');items.set(free[11].join(),'oil');
+ items.set(free[12].join(),'portal');items.set(free[13].join(),'portal');
+ items.set(free[14].join(),'trap');items.set(free[15].join(),'trap');window._portal=[free[12],free[13]];
  const q=[[px,py,0]],vis=new Set([px+','+py]);let dist=0;
  while(q.length){const[a,b,d]=q.shift();if(a===exit[0]&&b===exit[1]){dist=d;break}
   for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const na=a+dx,nb=b+dy;
@@ -57,6 +63,13 @@ function draw(){reveal();const cw=720/W,ch=560/H;x.clearRect(0,0,720,560);
   x.beginPath();x.arc(kx-4,ky-4,5,0,7);x.stroke();
   x.beginPath();x.moveTo(kx,ky);x.lineTo(kx+8,ky+8);x.moveTo(kx+5,ky+5);x.lineTo(kx+9,ky+2);
   x.moveTo(kx+8,ky+8);x.lineTo(kx+11,ky+5);x.stroke();x.lineWidth=1}
+ else if(v==='oil'){const ox=i*cw+cw/2,oy=j*ch+ch/2;x.fillStyle='#1565c0';
+  x.beginPath();x.moveTo(ox,oy-9);x.quadraticCurveTo(ox+7,oy+2,ox,oy+8);
+  x.quadraticCurveTo(ox-7,oy+2,ox,oy-9);x.fill()}
+ else if(v==='portal'){const ox=i*cw+cw/2,oy=j*ch+ch/2;x.strokeStyle='#7b1fa2';x.lineWidth=3;
+  x.beginPath();x.arc(ox,oy,8,0,7);x.stroke();x.beginPath();x.arc(ox,oy,4,0,7);x.stroke();x.lineWidth=1}
+ else if(v==='trap'){const ox=i*cw+cw/2,oy=j*ch+ch/2;x.fillStyle='#37474f';
+  for(let t=-1;t<=1;t++){x.beginPath();x.moveTo(ox+t*7-3,oy+7);x.lineTo(ox+t*7,oy-7);x.lineTo(ox+t*7+3,oy+7);x.fill()}}
  else{x.fillStyle='#8a6d00';x.font='bold 18px serif';x.fillText('●',i*cw+4,j*ch+18)}}
  x.font='20px serif';x.fillText('✦',exit[0]*cw+2,exit[1]*ch+19);
  const g=x.createRadialGradient(px*cw+cw/2,py*ch+ch/2,4,px*cw+cw/2,py*ch+ch/2,90);
@@ -77,7 +90,7 @@ function draw(){reveal();const cw=720/W,ch=560/H;x.clearRect(0,0,720,560);
   const[ki,kj]=ks[0],d=Math.abs(ki-px)+Math.abs(kj-py);
   const dir=(kj<py?'N':kj>py?'S':'')+(ki>px?'E':ki<px?'W':'');
   nk.textContent=d+' cells '+dir}else nk.textContent='both found';
- document.getElementById('oilsteps').textContent=Math.max(0,(window._dist||0)+60-steps)+' steps';
+ document.getElementById('oilsteps').textContent=Math.max(0,(window._dist||0)+60+oilBonus-steps)+' steps';
  const free=maze.flat().filter(v=>!v).length;
  document.getElementById('steps').textContent=steps;
  document.getElementById('keys').textContent=keys+' / 2';
@@ -89,7 +102,12 @@ function draw(){reveal();const cw=720/W,ch=560/H;x.clearRect(0,0,720,560);
 function move(dx,dy){const nx=px+dx,ny=py+dy;if(maze[ny]?.[nx])return;
  px=nx;py=ny;steps++;const k=px+','+py;
  if(items.has(k)){const v=items.get(k);items.delete(k);
-  if(v==='key'){keys++;log('Key found — '+keys+' of 2.')}else{coins++;log('Coin +50.')}}
+  if(v==='key'){keys++;log('Key found — '+keys+' of 2.')}
+  else if(v==='oil'){oilBonus+=40;log('Oil refill +40 steps.')}
+  else if(v==='trap'){steps+=15;log('Trap! +15 steps, oil burned.')}
+  else if(v==='portal'){const o=window._portal.find(q=>q[0]!==px||q[1]!==py);
+   if(o){px=o[0];py=o[1];log('Portal — teleported across the hedge.')}}
+  else{coins++;log('Coin +50.')}}
  if(px===exit[0]&&py===exit[1])log(keys>=2?'✦ SUN GATE OPEN — run complete in '+steps+' steps!':'The Sun Gate is locked — find both keys.');
  draw()}
 function log(s){document.getElementById('log').textContent=s}

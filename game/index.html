@@ -58,7 +58,7 @@ function draw(){reveal();const cw=720/W,ch=560/H;x.clearRect(0,0,720,560);
   x.fillStyle=maze[j][i]?(lit?'#2e5d3a':'#1d3325'):(lit?'#e8d9ae':'#8a7c58');
   x.fillRect(i*cw+1,j*ch+1,cw-2,ch-2);
   if(maze[j][i]&&lit){x.fillStyle='#3f7a4c';x.beginPath();x.arc(i*cw+cw/2,j*ch+ch/2,5,0,7);x.fill()}}
- for(const[k,v]of items){const[i,j]=k.split(',').map(Number);if(!seen.has(k))continue;
+ for(const[k,v]of items){const[i,j]=k.split(',').map(Number);
   x.font='17px serif';if(v==='key'){const kx=i*cw+cw/2,ky=j*ch+ch/2;x.strokeStyle='#b3001b';x.lineWidth=3;
   x.beginPath();x.arc(kx-4,ky-4,5,0,7);x.stroke();
   x.beginPath();x.moveTo(kx,ky);x.lineTo(kx+8,ky+8);x.moveTo(kx+5,ky+5);x.lineTo(kx+9,ky+2);

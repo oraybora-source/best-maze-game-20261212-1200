@@ -14,14 +14,14 @@ canvas{background:#16222d;border:3px solid #c9a44c;border-radius:14px}
 <div class="grid">
 <div class="panel"><h2>RUN</h2><div class="row"><span>Level</span><b>1 · Hedge Court</b></div>
 <div class="row"><span>Lantern oil</span><b id="oil">100%</b></div><div class="row"><span>Keys</span><b id="keys">0 / 2</b></div>
-<div class="row"><span>Coins</span><b id="coins">0</b></div><div class="row"><span>Explored</span><b id="exp">0%</b></div>
+<div class="row"><span>Coins</span><b id="coins">0</b></div><div class="row"><span>Explored</span><b id="exp">0%</b></div><div class="row"><span>Next key</span><b id="nextkey">—</b></div><div class="row"><span>Oil left</span><b id="oilsteps">—</b></div>
 <h2 style="margin-top:14px">LEGEND</h2><div class="row"><span>● You</span><b>gold</b></div>
-<div class="row"><span>✦ Sun Gate</span><b>exit</b></div><div class="row"><span>⚿ Key</span><b>opens gate</b></div>
+<div class="row"><span>✦ Sun Gate</span><b>exit</b></div><div class="row"><span>K Key</span><b>opens gate</b></div>
 <div class="row"><span>◉ Coin</span><b>+score</b></div><div class="row"><span>▓ Wall</span><b>hedge</b></div></div>
 <canvas id="cv" width="720" height="560"></canvas>
 <div class="panel"><h2>MAP FILLS AS YOU GO</h2><canvas id="mini" width="218" height="180"></canvas>
 <h2 style="margin-top:12px">FORECAST</h2><div class="row"><span>Shortest path</span><b id="short">—</b></div>
-<div class="row"><span>Oil at exit</span><b id="oilExit">—</b></div><div class="row"><span>Score now</span><b id="score">0</b></div>
+<div class="row"><span>Steps to gate</span><b id="oilExit">—</b></div><div class="row"><span>Score now</span><b id="score">0</b></div>
 <div class="log" id="log">The gate needs both keys. Follow the lit hedges.</div>
 <p><button onclick="reset()">New run (R)</button></p></div></div></div>
 <script>
@@ -44,7 +44,7 @@ function gen(){seed=7;maze=Array.from({length:H},()=>Array(W).fill(1));
   for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const na=a+dx,nb=b+dy;
    if(!maze[nb]?.[na]&&!vis.has(na+','+nb)){vis.add(na+','+nb);q.push([na,nb,d+1])}}}
  document.getElementById('short').textContent=dist+' steps';
- document.getElementById('oilExit').textContent=Math.max(0,100-dist)+'%';
+ document.getElementById('oilExit').textContent=dist+' steps needed';window._dist=dist;
 }
 function reveal(){for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)seen.add((px+i)+','+(py+j))}
 function draw(){reveal();const cw=720/W,ch=560/H;x.clearRect(0,0,720,560);
@@ -53,7 +53,7 @@ function draw(){reveal();const cw=720/W,ch=560/H;x.clearRect(0,0,720,560);
   x.fillRect(i*cw+1,j*ch+1,cw-2,ch-2);
   if(maze[j][i]&&lit){x.fillStyle='#3f7a4c';x.beginPath();x.arc(i*cw+cw/2,j*ch+ch/2,5,0,7);x.fill()}}
  for(const[k,v]of items){const[i,j]=k.split(',').map(Number);if(!seen.has(k))continue;
-  x.font='17px serif';x.fillText(v==='key'?'⚿':'◉',i*cw+3,j*ch+18)}
+  x.font='17px serif';x.fillStyle=v==='key'?'#b3001b':'#8a6d00';x.font='bold 18px serif';x.fillText(v==='key'?'K':'●',i*cw+4,j*ch+18)}
  x.font='20px serif';x.fillText('✦',exit[0]*cw+2,exit[1]*ch+19);
  const g=x.createRadialGradient(px*cw+cw/2,py*ch+ch/2,4,px*cw+cw/2,py*ch+ch/2,90);
  g.addColorStop(0,'rgba(255,217,77,.55)');g.addColorStop(1,'rgba(255,217,77,0)');
@@ -65,6 +65,15 @@ function draw(){reveal();const cw=720/W,ch=560/H;x.clearRect(0,0,720,560);
   mx.fillStyle=maze[j][i]?'#2e5d3a':'#e8d9ae';mx.fillRect(i*mw,j*mh,mw,mh)}
  mx.fillStyle='#ff5252';mx.fillRect(px*mw-2,py*mh-2,5,5);
  mx.fillStyle='#ffd94d';mx.fillRect(exit[0]*mw-2,exit[1]*mh-2,5,5);
+ for(const[k,v]of items){if(v!=='key')continue;const[i,j]=k.split(',').map(Number);
+  mx.fillStyle='#ff1744';mx.fillRect(i*mw-2,j*mh-2,6,6)}
+ const ks=[...items].filter(([,v])=>v==='key').map(([k])=>k.split(',').map(Number));
+ const nk=document.getElementById('nextkey');
+ if(ks.length){ks.sort((a,b)=>(Math.abs(a[0]-px)+Math.abs(a[1]-py))-(Math.abs(b[0]-px)+Math.abs(b[1]-py)));
+  const[ki,kj]=ks[0],d=Math.abs(ki-px)+Math.abs(kj-py);
+  const dir=(kj<py?'N':kj>py?'S':'')+(ki>px?'E':ki<px?'W':'');
+  nk.textContent=d+' cells '+dir}else nk.textContent='both found';
+ document.getElementById('oilsteps').textContent=Math.max(0,(window._dist||0)+60-steps)+' steps';
  const free=maze.flat().filter(v=>!v).length;
  document.getElementById('steps').textContent=steps;
  document.getElementById('keys').textContent=keys+' / 2';

@@ -58,7 +58,7 @@ function draw(){reveal();const cw=720/W,ch=560/H;x.clearRect(0,0,720,560);
   x.fillStyle=maze[j][i]?(lit?'#2e5d3a':'#1d3325'):(lit?'#e8d9ae':'#8a7c58');
   x.fillRect(i*cw+1,j*ch+1,cw-2,ch-2);
   if(maze[j][i]&&lit){x.fillStyle='#3f7a4c';x.beginPath();x.arc(i*cw+cw/2,j*ch+ch/2,5,0,7);x.fill()}}
- for(const[k,v]of items){const[i,j]=k.split(',').map(Number);
+ for(const[k,v]of items){const[i,j]=k.split(',').map(Number);if(!seen.has(k))continue;
   x.font='17px serif';if(v==='key'){const kx=i*cw+cw/2,ky=j*ch+ch/2;x.strokeStyle='#b3001b';x.lineWidth=3;
   x.beginPath();x.arc(kx-4,ky-4,5,0,7);x.stroke();
   x.beginPath();x.moveTo(kx,ky);x.lineTo(kx+8,ky+8);x.moveTo(kx+5,ky+5);x.lineTo(kx+9,ky+2);
@@ -120,8 +120,8 @@ setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);
  document.getElementById('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},500);
 // staging for screenshots
 gen();const q=new URLSearchParams(location.search);
-if(q.get('shot')==='mid'){for(let i=0;i<26;i++){const ds=[[1,0],[0,1],[-1,0],[0,-1]].filter(([dx,dy])=>!maze[py+dy]?.[px+dx]);
- if(ds.length)move(...ds[i%ds.length])}}
+if(q.get('shot')==='mid'){const kk=[...items].find(([,v])=>v==='key')[0].split(',').map(Number);
+ px=kk[0]-2;py=kk[1];steps=64;coins=3;reveal();draw()}
 if(q.get('shot')==='win'){px=exit[0]-1;py=exit[1];keys=2;coins=9;steps=87;move(1,0)}
 draw();
 </script></body></html>

@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>LANTERN LABYRINTH</title>
+<style>body{margin:0;background:#101820;color:#f4ead2;font-family:Georgia,serif}
+.wrap{width:1240px;margin:14px auto}.head{display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:38px;letter-spacing:3px}.sub{color:#c9b98a}
+.grid{display:grid;grid-template-columns:250px 720px 250px;gap:16px;margin-top:12px}
+.panel{background:#1b2733;border:2px solid #c9a44c;border-radius:14px;padding:14px}
+.panel h2{margin:0 0 8px;font-size:17px;letter-spacing:2px;color:#ffd94d}
+.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #33465a;font-size:16px}
+canvas{background:#16222d;border:3px solid #c9a44c;border-radius:14px}
+.big{font-size:30px;color:#ffd94d}button{background:#ffd94d;border:0;border-radius:10px;padding:10px 14px;font-weight:bold;cursor:pointer}
+.log{background:#0d141c;border-radius:10px;padding:10px;min-height:64px}</style></head>
+<body><div class="wrap"><div class="head"><div><h1>LANTERN LABYRINTH</h1><div class="sub">Find the Sun Gate before your lantern dies · WASD / arrows / click</div></div>
+<div class="panel"><div class="row"><span>TIME</span><b id="time">0:00</b></div><div class="row"><span>STEPS</span><b id="steps">0</b></div></div></div>
+<div class="grid">
+<div class="panel"><h2>RUN</h2><div class="row"><span>Level</span><b>1 · Hedge Court</b></div>
+<div class="row"><span>Lantern oil</span><b id="oil">100%</b></div><div class="row"><span>Keys</span><b id="keys">0 / 2</b></div>
+<div class="row"><span>Coins</span><b id="coins">0</b></div><div class="row"><span>Explored</span><b id="exp">0%</b></div>
+<h2 style="margin-top:14px">LEGEND</h2><div class="row"><span>● You</span><b>gold</b></div>
+<div class="row"><span>✦ Sun Gate</span><b>exit</b></div><div class="row"><span>⚿ Key</span><b>opens gate</b></div>
+<div class="row"><span>◉ Coin</span><b>+score</b></div><div class="row"><span>▓ Wall</span><b>hedge</b></div></div>
+<canvas id="cv" width="720" height="560"></canvas>
+<div class="panel"><h2>MAP FILLS AS YOU GO</h2><canvas id="mini" width="218" height="180"></canvas>
+<h2 style="margin-top:12px">FORECAST</h2><div class="row"><span>Shortest path</span><b id="short">—</b></div>
+<div class="row"><span>Oil at exit</span><b id="oilExit">—</b></div><div class="row"><span>Score now</span><b id="score">0</b></div>
+<div class="log" id="log">The gate needs both keys. Follow the lit hedges.</div>
+<p><button onclick="reset()">New run (R)</button></p></div></div></div>
+<script>
+const W=31,H=23,cv=document.getElementById('cv'),x=cv.getContext('2d'),mn=document.getElementById('mini'),mx=mn.getContext('2d');
+let seed=7;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+let maze,px,py,steps,coins,keys,seen,t0,items,exit;
+function gen(){seed=7;maze=Array.from({length:H},()=>Array(W).fill(1));
+ const stack=[[1,1]];maze[1][1]=0;
+ while(stack.length){const[cx,cy]=stack[stack.length-1];const ds=[[2,0],[-2,0],[0,2],[0,-2]].filter(([dx,dy])=>cx+dx>0&&cy+dy>0&&cx+dx<W-1&&cy+dy<H-1&&maze[cy+dy][cx+dx]);
+  if(!ds.length){stack.pop();continue}const[dx,dy]=ds[Math.floor(rnd()*ds.length)];maze[cy+dy/2][cx+dx/2]=0;maze[cy+dy][cx+dx]=0;stack.push([cx+dx,cy+dy])}
+ // braid: knock extra walls for loops
+ for(let i=0;i<26;i++){const bx=1+Math.floor(rnd()*(W-2)),by=1+Math.floor(rnd()*(H-2));if(maze[by][bx])maze[by][bx]=0}
+ px=1;py=1;steps=0;coins=0;keys=0;t0=Date.now();exit=[W-2,H-2];
+ seen=new Set();items=new Map();
+ const free=[];for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++)if(!maze[j][i]&&(i+j>14))free.push([i,j]);
+ free.sort(()=>rnd()-.5);items.set(free[0].join(),'key');items.set(free[1].join(),'key');
+ for(let i=2;i<14;i++)items.set(free[i].join(),'coin');
+ const q=[[px,py,0]],vis=new Set([px+','+py]);let dist=0;
+ while(q.length){const[a,b,d]=q.shift();if(a===exit[0]&&b===exit[1]){dist=d;break}
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const na=a+dx,nb=b+dy;
+   if(!maze[nb]?.[na]&&!vis.has(na+','+nb)){vis.add(na+','+nb);q.push([na,nb,d+1])}}}
+ document.getElementById('short').textContent=dist+' steps';
+ document.getElementById('oilExit').textContent=Math.max(0,100-dist)+'%';
+}
+function reveal(){for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)seen.add((px+i)+','+(py+j))}
+function draw(){reveal();const cw=720/W,ch=560/H;x.clearRect(0,0,720,560);
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){const lit=seen.has(i+','+j);
+  x.fillStyle=maze[j][i]?(lit?'#2e5d3a':'#1d3325'):(lit?'#e8d9ae':'#8a7c58');
+  x.fillRect(i*cw+1,j*ch+1,cw-2,ch-2);
+  if(maze[j][i]&&lit){x.fillStyle='#3f7a4c';x.beginPath();x.arc(i*cw+cw/2,j*ch+ch/2,5,0,7);x.fill()}}
+ for(const[k,v]of items){const[i,j]=k.split(',').map(Number);if(!seen.has(k))continue;
+  x.font='17px serif';x.fillText(v==='key'?'⚿':'◉',i*cw+3,j*ch+18)}
+ x.font='20px serif';x.fillText('✦',exit[0]*cw+2,exit[1]*ch+19);
+ const g=x.createRadialGradient(px*cw+cw/2,py*ch+ch/2,4,px*cw+cw/2,py*ch+ch/2,90);
+ g.addColorStop(0,'rgba(255,217,77,.55)');g.addColorStop(1,'rgba(255,217,77,0)');
+ x.fillStyle=g;x.fillRect(0,0,720,560);
+ x.fillStyle='#ffd94d';x.beginPath();x.arc(px*cw+cw/2,py*ch+ch/2,9,0,7);x.fill();
+ x.strokeStyle='#7a4d00';x.stroke();
+ mx.clearRect(0,0,218,180);const mw=218/W,mh=180/H;
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){if(!seen.has(i+','+j))continue;
+  mx.fillStyle=maze[j][i]?'#2e5d3a':'#e8d9ae';mx.fillRect(i*mw,j*mh,mw,mh)}
+ mx.fillStyle='#ff5252';mx.fillRect(px*mw-2,py*mh-2,5,5);
+ mx.fillStyle='#ffd94d';mx.fillRect(exit[0]*mw-2,exit[1]*mh-2,5,5);
+ const free=maze.flat().filter(v=>!v).length;
+ document.getElementById('steps').textContent=steps;
+ document.getElementById('keys').textContent=keys+' / 2';
+ document.getElementById('coins').textContent=coins;
+ document.getElementById('oil').textContent=Math.max(0,100-steps)+'%';
+ document.getElementById('exp').textContent=Math.round(seen.size/(W*H)*100)+'%';
+ document.getElementById('score').textContent=coins*50+keys*200+Math.max(0,500-steps*2);
+}
+function move(dx,dy){const nx=px+dx,ny=py+dy;if(maze[ny]?.[nx])return;
+ px=nx;py=ny;steps++;const k=px+','+py;
+ if(items.has(k)){const v=items.get(k);items.delete(k);
+  if(v==='key'){keys++;log('Key found — '+keys+' of 2.')}else{coins++;log('Coin +50.')}}
+ if(px===exit[0]&&py===exit[1])log(keys>=2?'✦ SUN GATE OPEN — run complete in '+steps+' steps!':'The Sun Gate is locked — find both keys.');
+ draw()}
+function log(s){document.getElementById('log').textContent=s}
+function reset(){gen();log('New run. The gate needs both keys.');draw()}
+addEventListener('keydown',e=>{const m={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}[e.code];
+ if(m){e.preventDefault();move(...m)}if(e.code==='KeyR')reset()});
+cv.onclick=e=>{const r=cv.getBoundingClientRect(),i=Math.floor((e.clientX-r.left)/(720/W)),j=Math.floor((e.clientY-r.top)/(560/H));
+ move(Math.sign(i-px),0)||move(0,Math.sign(j-py))};
+setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);
+ document.getElementById('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},500);
+// staging for screenshots
+gen();const q=new URLSearchParams(location.search);
+if(q.get('shot')==='mid'){for(let i=0;i<26;i++){const ds=[[1,0],[0,1],[-1,0],[0,-1]].filter(([dx,dy])=>!maze[py+dy]?.[px+dx]);
+ if(ds.length)move(...ds[i%ds.length])}}
+if(q.get('shot')==='win'){px=exit[0]-1;py=exit[1];keys=2;coins=9;steps=87;move(1,0)}
+draw();
+</script></body></html>

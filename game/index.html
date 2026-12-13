@@ -15,6 +15,9 @@ canvas{background:#16222d;border:3px solid #c9a44c;border-radius:14px}
 <div class="panel"><h2>RUN</h2><div class="row"><span>Level</span><b>1 · Hedge Court</b></div>
 <div class="row"><span>Lantern oil</span><b id="oil">100%</b></div><div class="row"><span>Keys</span><b id="keys">0 / 2</b></div>
 <div class="row"><span>Coins</span><b id="coins">0</b></div><div class="row"><span>Explored</span><b id="exp">0%</b></div><div class="row"><span>Next key</span><b id="nextkey">—</b></div><div class="row"><span>Oil left</span><b id="oilsteps">—</b></div>
+<div class="row"><span>Items left</span><b id="itemsleft">—</b></div>
+<div class="row"><span>Lantern radius</span><b>3 cells</b></div>
+<div class="row"><span>Sun Gate</span><b id="gate">LOCKED</b></div>
 <h2 style="margin-top:14px">LEGEND</h2><div class="row"><span>● You</span><b>gold</b></div>
 <div class="row"><span>✦ Sun Gate</span><b>exit</b></div><div class="row"><span>⚿ Key (red)</span><b>opens gate</b></div>
 <div class="row"><span>◉ Coin</span><b>+score</b></div><div class="row"><span>▓ Wall</span><b>hedge</b></div>
@@ -90,6 +93,8 @@ function draw(){reveal();const cw=720/W,ch=560/H;x.clearRect(0,0,720,560);
   const[ki,kj]=ks[0],d=Math.abs(ki-px)+Math.abs(kj-py);
   const dir=(kj<py?'N':kj>py?'S':'')+(ki>px?'E':ki<px?'W':'');
   nk.textContent=d+' cells '+dir}else nk.textContent='both found';
+ document.getElementById('itemsleft').textContent=items.size+' hidden in dark';
+ document.getElementById('gate').textContent=keys>=2?'OPEN':'LOCKED '+keys+'/2 keys';
  document.getElementById('oilsteps').textContent=Math.max(0,(window._dist||0)+60+oilBonus-steps)+' steps';
  const free=maze.flat().filter(v=>!v).length;
  document.getElementById('steps').textContent=steps;
